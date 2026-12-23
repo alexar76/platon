@@ -150,6 +150,5 @@ export const dict: Record<Lang, Strings> = {
 
 export function detectLang(): Lang {
   if (typeof navigator === "undefined") return "en";
-  const tag = (navigator.language || "en").slice(0, 2).toLowerCase();
-  return (LANGS as string[]).includes(tag) ? (tag as Lang) : "en";
+  return "en";
 }
