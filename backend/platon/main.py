@@ -397,7 +397,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Platon UMBRAL",
     description="32D dynamical shadow oracle",
-    version="0.1.6",
+    version="0.1.7",
     lifespan=lifespan,
 )
 

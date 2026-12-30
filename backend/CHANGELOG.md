@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-27
+
+### Security
+
+- An invalid invoke request is answered with a fixed error text instead of the exception's own.
+
 ## [0.1.6] - 2026-10-28
 
 ### Security
