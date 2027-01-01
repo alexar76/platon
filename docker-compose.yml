@@ -24,6 +24,10 @@ services:
       PLATON_TRUSTED_PROXIES: ${PLATON_TRUSTED_PROXIES:-127.0.0.1/32,::1/128,platon-frontend}
       # The public demo: visitors and the hub steer the world without a token (no PLATON_STEER_TOKEN).
       PLATON_PUBLIC_WRITES: ${PLATON_PUBLIC_WRITES:-1}
+      # Empty: every priced capability is served to anyone, which is what the public demo does.
+      # `url=key,…` serves them only to calls these hubs signed (oracle_core/price_gate.py).
+      ORACLE_TRUSTED_HUBS: ${ORACLE_TRUSTED_HUBS:-}
+      ORACLE_PRICE_GATE: ${ORACLE_PRICE_GATE:-}
       PLATON_PUBLIC_URL: ${PLATON_PUBLIC_URL:-http://203.0.113.20}
       PLATON_SIGNING_KEY_PATH: /data/platon_signing_key
       PLATON_ORACLE_PROVIDER: ${PLATON_ORACLE_PROVIDER:-auto}

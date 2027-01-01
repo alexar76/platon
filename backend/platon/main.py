@@ -16,9 +16,10 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from starlette.requests import HTTPConnection
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from platon.aimarket import invoke, manifest, well_known
+from platon.aimarket import invoke, manifest, price_of, well_known
 from platon.config import settings
 from platon.simulation import engine
 
@@ -103,6 +104,35 @@ def _steer_token() -> str:
     configured while it was inert.
     """
     return (os.environ.get("PLATON_STEER_TOKEN") or "").strip()
+
+
+def _load_price_gate(public_url: str) -> Any | None:
+    """The oracle family's price gate, or None when the operator has not turned it on.
+
+    The manifest prices every capability and a hub sells them, but this service answers the same
+    call at its own address and takes no payment. With ORACLE_TRUSTED_HUBS set (`url=key,…`, or
+    ORACLE_PRICE_GATE=enforce) a priced call is served only when a pinned hub signed it, as on the
+    other oracles; `oracle_core.price_gate` describes the settings. Unset, every call is served,
+    which is what the public demo does.
+
+    The check itself lives in one package on purpose, so a deployment that asks for it without
+    having it does not start: running on would give away what the operator meant to sell.
+    """
+    asked = (os.environ.get("ORACLE_PRICE_GATE") or "").strip()
+    if not asked and not (os.environ.get("ORACLE_TRUSTED_HUBS") or "").strip():
+        return None
+    try:
+        from oracle_core.price_gate import PriceGate
+    except ImportError as exc:
+        raise RuntimeError(
+            "ORACLE_TRUSTED_HUBS / ORACLE_PRICE_GATE is set, but aimarket-oracle-core is not "
+            "installed: pip install 'aimarket-platon[gate]'"
+        ) from exc
+    gate = PriceGate.from_env(public_url)
+    return None if gate.mode == "off" else gate
+
+
+_price_gate = _load_price_gate(settings.public_url)
 
 
 # Which TCP peers may name the caller through X-Real-IP / X-Forwarded-For. Loopback only by default:
@@ -397,7 +427,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Platon UMBRAL",
     description="32D dynamical shadow oracle",
-    version="0.1.7",
+    version="0.1.8",
     lifespan=lifespan,
 )
 
@@ -546,7 +576,10 @@ async def activity(limit: int = 50) -> dict[str, Any]:
 
 @app.get("/.well-known/ai-market.json")
 async def ai_market_well_known() -> dict[str, Any]:
-    return well_known()
+    doc = well_known()
+    if _price_gate is not None:
+        doc["price_gate"] = _price_gate.describe()
+    return doc
 
 
 @app.get("/ai-market/v2/manifest")
@@ -555,7 +588,7 @@ async def ai_market_manifest() -> dict[str, Any]:
 
 
 @app.post("/ai-market/v2/invoke")
-async def ai_market_invoke(req: InvokeRequest, request: Request) -> dict[str, Any]:
+async def ai_market_invoke(req: InvokeRequest, request: Request) -> Any:
     if req.capability_id in _MUTATING_CAPABILITIES:
         # Same fail-closed write-lock as /api/steer and /api/project.
         if not _write_authorized(request.headers.get("x-platon-token"), request):
@@ -570,6 +603,11 @@ async def ai_market_invoke(req: InvokeRequest, request: Request) -> dict[str, An
             raise HTTPException(status_code=429, detail="rate limited")
     elif not _invoke_limiter.allow(_client_key(request)):
         raise HTTPException(status_code=429, detail="rate limited")
+    if _price_gate is not None:
+        refusal = _price_gate.check(req.capability_id, price_of(req.capability_id), req.input,
+                                    request.headers, caller=_client_key(request))
+        if refusal is not None:
+            return JSONResponse(status_code=refusal[0], content=refusal[1])
     try:
         result = await invoke(req.capability_id, req.input)
         record = engine.log_agent_invoke(

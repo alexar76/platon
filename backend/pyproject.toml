@@ -6,7 +6,7 @@
 # `pip install --upgrade platon` would have replaced this oracle backend with an
 # astronomy library. Same class as the oracle-core collision; see core/pyproject.toml.
 name = "aimarket-platon"
-version = "0.1.7"
+version = "0.1.8"
 description = "UMBRAL — 32D dynamical shadow oracle for the AIMarket ecosystem"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -32,6 +32,11 @@ dev = [
 # Post-quantum hybrid signatures (ML-DSA-65 / FIPS 204). Enable with PLATON_PQC_ENABLED=1.
 pqc = [
     "dilithium-py>=1.4.0",
+]
+# Serve priced capabilities only to a call a pinned hub signed (ORACLE_TRUSTED_HUBS); the check is
+# the one the other oracles use.
+gate = [
+    "aimarket-oracle-core>=0.6.5",
 ]
 
 [build-system]

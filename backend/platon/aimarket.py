@@ -79,7 +79,10 @@ CAPABILITIES: list[dict[str, Any]] = [
         "product_id": "prod-platon",
         "description": "Snapshot of the 32D universe — telemetry, oscillators, projection.",
         "input_schema": {"type": "object", "properties": {}},
-        "output_schema": {"type": "object"},
+        "output_schema": {"type": "object", "required": ["tick", "kappa", "order_parameter", "lyapunov", "projection", "oscillators"], "properties": {
+            "tick": {"type": "integer"}, "kappa": {"type": "number"}, "order_parameter": {"type": "number"}, "lyapunov": {"type": "number"},
+            "projection": {"type": "object"}, "oscillators": {"type": "object"}, "viewers": {"type": "integer"},
+            "pca_energy_3": {"type": "number"}, "projection_angles": {"type": "object"}}},
         "price_per_call_usd": 0.001,
         "p50_latency_ms": 5,
         "success_rate_30d": 0.999,
@@ -177,6 +180,8 @@ CAPABILITIES: list[dict[str, Any]] = [
             "required": ["prompt"],
             "properties": {"prompt": {"type": "string", "minLength": 1}},
         },
+        "output_schema": {"type": "object", "required": ["kappa", "applied", "prompt"], "properties": {
+            "kappa": {"type": "number"}, "applied": {"type": "boolean"}, "prompt": {"type": "string"}}},
         "price_per_call_usd": 0.005,
         "p50_latency_ms": 12,
         "success_rate_30d": 0.998,
@@ -194,6 +199,8 @@ CAPABILITIES: list[dict[str, Any]] = [
                 "theta2": {"type": "number"},
             },
         },
+        "output_schema": {"type": "object", "required": ["theta1", "theta2", "x", "y"], "properties": {
+            "theta1": {"type": "number"}, "theta2": {"type": "number"}, "x": {"type": "number"}, "y": {"type": "number"}}},
         "price_per_call_usd": 0.002,
         "p50_latency_ms": 4,
         "success_rate_30d": 0.999,
@@ -207,6 +214,9 @@ CAPABILITIES: list[dict[str, Any]] = [
             "type": "object",
             "properties": {"steps": {"type": "integer", "minimum": 10, "maximum": 120}},
         },
+        "output_schema": {"type": "object", "required": ["surrogate", "truth", "divergence_at", "steps", "fit"], "properties": {
+            "surrogate": {"type": "array"}, "truth": {"type": "array"}, "divergence_at": {"type": "integer"},
+            "steps": {"type": "integer"}, "fit": {"type": "object"}}},
         "price_per_call_usd": 0.008,
         "p50_latency_ms": 25,
         "success_rate_30d": 0.997,
@@ -223,6 +233,8 @@ CAPABILITIES: list[dict[str, Any]] = [
                 "telemetry": {"type": "object"},
             },
         },
+        "output_schema": {"type": "object", "required": ["event", "text", "source", "model"], "properties": {
+            "event": {"type": "string"}, "text": {"type": "string"}, "source": {"type": "string"}, "model": {"type": ["string", "null"]}}},
         "price_per_call_usd": 0.02,
         "p50_latency_ms": 800,
         "success_rate_30d": 0.95,
@@ -325,6 +337,8 @@ CAPABILITIES: list[dict[str, Any]] = [
             "type": "object",
             "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 50}},
         },
+        "output_schema": {"type": "object", "required": ["witnesses"], "properties": {
+            "witnesses": {"type": "array", "items": {"type": "object", "required": ["event", "text", "source", "timestamp"]}}}},
         "price_per_call_usd": 0.001,
         "p50_latency_ms": 8,
         "success_rate_30d": 0.999,
@@ -505,6 +519,12 @@ def _envelope(
         },
         "receipt": receipt,
     }
+
+
+def price_of(capability_id: str) -> float:
+    """What the manifest asks for one call; 0 for a capability this oracle does not have."""
+    return next((float(c["price_per_call_usd"]) for c in CAPABILITIES
+                 if c["capability_id"] == capability_id), 0.0)
 
 
 async def invoke(capability_id: str, input_data: dict[str, Any]) -> dict[str, Any]:

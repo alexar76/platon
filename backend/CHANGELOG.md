@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.8] - not published
+
+### Added
+
+- `ORACLE_TRUSTED_HUBS` / `ORACLE_PRICE_GATE`, the settings of the other oracles (`pip install 'aimarket-platon[gate]'`). With them a priced capability on `/ai-market/v2/invoke` is served only to a call a pinned hub signed; anyone else gets 402 and the hubs that sell it. The manifest priced eleven capabilities and nothing here could ask for the money. Unset, nothing changes: every call is served.
+
 ## [0.1.7] - 2026-12-27
 
 ### Security

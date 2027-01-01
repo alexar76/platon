@@ -10,7 +10,8 @@ RUN pip install --no-cache-dir \
     "pydantic>=2.9.0" \
     "pydantic-settings>=2.6.0" \
     "python-dateutil>=2.9.0" \
-    "cryptography>=44.0.0"
+    "cryptography>=44.0.0" \
+    "aimarket-oracle-core>=0.6.5"
 ENV PYTHONPATH=/app
 # One numpy/OpenBLAS thread — avoids one uvicorn process saturating all cores.
 ENV OPENBLAS_NUM_THREADS=1
